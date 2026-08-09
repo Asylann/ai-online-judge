@@ -8,7 +8,11 @@ import (
 
 
 func MediumCodeTest(w http.ResponseWriter, r *http.Request) {
-	file, _ := os.Open("config.json")
+file, err := os.Open("config.json")
+	if err != nil {
+		http.Error(w, "Failed to open config", http.StatusInternalServerError)
+		return
+	}
 	defer file.Close()
 
 	for i := 0; i < 1000; i++ {
