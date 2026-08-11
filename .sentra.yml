@@ -1,0 +1,8 @@
+custom_prompt: "Please verify that the new code does not use fmt.Println for logging and instead uses the provided structured logger. Be strict about architectural boundaries."
+forbidden_patterns:
+  - "fmt.Println"
+  - "panic("
+enforce_test_coverage: true
+architectural_guidelines:
+  - "All handlers must return custom error types rather than standard errors."
+  - "Do not use global variables for configuration."
