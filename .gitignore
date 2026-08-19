@@ -18,6 +18,11 @@ venv/
 node_modules/
 .next/
 out/
+tsconfig.tsbuildinfo
+
+# Test / Playwright output
+playwright-report/
+test-results/
 
 # OS
 .DS_Store

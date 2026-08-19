@@ -1,13 +1,4 @@
-// api-gateway: Main REST API entrypoint for the AI Online Judge.
-//
-// This file is intentionally THIN. Its only responsibilities are:
-//   1. Load configuration (config layer)
-//   2. Establish external connections (PostgreSQL, Redis, RabbitMQ)
-//   3. Wire dependencies top-down: repository → service → handler (DI root)
-//   4. Register routes and start the Gin HTTP server
-//
-// No business logic, SQL, or routing logic lives here.
-// Architecture: config → repository → service → handler → gin.Engine
+// api-gateway: Gin HTTP server — DI root. Config → repo → service → handler.
 package main
 
 import (
@@ -44,9 +35,7 @@ func main() {
 
 
 
-	// ── Step 2: Establish External Connections ───────────────────────────────────
-
-	// PostgreSQL — primary store for users, problems, submissions (EDM)
+	// ── Connect: PostgreSQL, Redis, RabbitMQ ─────────────────────────────────────
 	db, err := database.NewPostgresPool(ctx)
 	if err != nil {
 		log.Fatalf("[api-gateway] PostgreSQL connection failed: %v", err)
@@ -92,9 +81,8 @@ func main() {
 	}
 	log.Println("[api-gateway] RabbitMQ connected, judge.tasks queue ready")
 
-	// ── Step 3: Dependency Injection (top-down: repo → service → handler) ────────
+	// ── Dependency Injection: repo → service → handler ──────────────────────────
 
-	// Repository layer — owns all SQL queries
 	userRepo        := repository.NewUserRepository(db)
 	problemRepo     := repository.NewProblemRepository(db)
 	submissionRepo  := repository.NewSubmissionRepository(db)
@@ -102,7 +90,6 @@ func main() {
 	leaderboardRepo := repository.NewLeaderboardRepository(rdb, db)
 	moduleRepo      := repository.NewModuleRepository(db)
 
-	// Service layer — orchestrates business logic + RabbitMQ publishing
 	authSvc           := service.NewAuthService(userRepo, cfg.JWTSecret)
 	problemSvc        := service.NewProblemService(problemRepo)
 	submissionSvc     := service.NewSubmissionService(submissionRepo, problemRepo, amqpCh)
@@ -112,7 +99,6 @@ func main() {
 	dailyChallengeSvc := service.NewDailyChallengeService(problemRepo, rdb)
 	dailyChallengeSvc.StartDailyTicker(ctx)
 
-	// Handler layer — HTTP parsing and response writing only
 	authHandler        := handler.NewAuthHandler(authSvc)
 	problemHandler     := handler.NewProblemHandler(problemSvc, dailyChallengeSvc)
 	submissionHandler  := handler.NewSubmissionHandler(submissionSvc, userRepo)

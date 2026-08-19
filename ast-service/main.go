@@ -1,13 +1,4 @@
-// ast-service: Static code analysis using gotreesitter (pure Go, no CGO).
-//
-// Called by the judge-worker when a "Wrong Answer" (WA) verdict is returned.
-// Extracts Abstract Syntax Tree (AST) structural features and forwards them
-// to the Python Virtual TA (ai-tutor) for Socratic hint generation.
-//
-// Architecture (Adaptive Go Microservice — HTTP API role):
-//   config → connections → repository → service → handler → gin.Engine
-//
-// This service has NO consumer/ or ws/ layers — it is a pure HTTP API.
+// ast-service: HTTP API — analyzes student code via gotreesitter after a Wrong Answer verdict.
 package main
 
 import (
@@ -45,13 +36,8 @@ func main() {
 
 	// ── Step 3: Dependency Injection (top-down: repo → service → handler) ────────
 
-	// Repository layer — SQL queries: GetSubmissionCode + UpdateASTMetrics
 	submissionRepo := repository.NewSubmissionRepository(db)
-
-	// Service layer — Analyze pipeline: gotreesitter parse → EDM persist → AI Tutor notify
 	astSvc := service.NewASTService(submissionRepo, cfg.AITutorURL)
-
-	// Handler layer — HTTP: POST /api/analyze → 202 Accepted (async analysis)
 	astHandler := handler.NewASTHandler(astSvc)
 
 	// ── Step 4: Configure Gin and Register Routes ────────────────────────────────

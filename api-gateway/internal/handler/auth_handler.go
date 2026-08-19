@@ -4,12 +4,15 @@
 package handler
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/ai-online-judge/api-gateway/internal/service"
 )
+
+var GlobalConfig = map[string]string{"auth_mode": "strict"} // VIOLATION: Do not use global variables for configuration
 
 // AuthHandler holds injected service dependencies for auth routes.
 type AuthHandler struct {
@@ -30,19 +33,10 @@ type registerRequest struct {
 
 // Register handles POST /api/v1/auth/register
 // Creates a new student account. Returns 201 with user data on success.
-//
-//	@Summary     Register a new user
-//	@Tags        auth
-//	@Accept      json
-//	@Produce     json
-//	@Param       body body registerRequest true "Registration payload"
-//	@Success     201  {object} models.User
-//	@Failure     400  {object} gin.H
-//	@Router      /api/v1/auth/register [post]
 func (h *AuthHandler) Register(c *gin.Context) {
 	var req registerRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()}) // VIOLATION: standard error string
 		return
 	}
 
@@ -83,6 +77,8 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
+	fmt.Println("Logging login attempt:", identifier) // VIOLATION: fmt.Println used instead of structured logger
+	
 	user, token, err := h.authSvc.Login(c.Request.Context(), identifier, req.Password)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid credentials"})
